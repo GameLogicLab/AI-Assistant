@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Game Dev AI Assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f1117;
+    color: #e8e8e8;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: #161925;
+    padding: 16px 24px;
+    border-bottom: 1px solid #262b3d;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  header .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  header .subtitle {
+    font-size: 12px;
+    color: #8b8fa3;
+    margin-left: auto;
+  }
+
+  #chat-window {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    background: #3b5bdb;
+    color: white;
+    border-bottom-right-radius: 2px;
+  }
+
+  .msg.ai {
+    align-self: flex-start;
+    background: #1e2230;
+    border: 1px solid #2a2f42;
+    border-bottom-left-radius: 2px;
+  }
+
+  .msg .sources {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #8b8fa3;
+    border-top: 1px solid #2a2f42;
+    padding-top: 6px;
+  }
+
+  .msg.loading {
+    align-self: flex-start;
+    color: #8b8fa3;
+    font-style: italic;
+  }
+
+  #input-area {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    background: #161925;
+    border-top: 1px solid #262b3d;
+  }
+
+  #message-input {
+    flex: 1;
+    background: #0f1117;
+    border: 1px solid #2a2f42;
+    color: #e8e8e8;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  #message-input:focus {
+    border-color: #3b5bdb;
+  }
+
+  #send-btn {
+    background: #3b5bdb;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  #send-btn:hover {
+    background: #364fc7;
+  }
+
+  #send-btn:disabled {
+    background: #2a2f42;
+    cursor: not-allowed;
+  }
+
+  .empty-state {
+    margin: auto;
+    text-align: center;
+    color: #8b8fa3;
+  }
+
+  .empty-state h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: #e8e8e8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="dot"></div>
+  <h1>Game Dev AI Assistant</h1>
+  <div class="subtitle">Unity · Godot · Blender — Local &amp; Offline</div>
+</header>
+
+<div id="chat-window">
+  <div class="empty-state" id="empty-state">
+    <h2>Kuch bhi poochho — Unity, Godot, ya Blender ke baare mein</h2>
+    <p>Ye AI local pe chal raha hai, poori tarah offline.</p>
+  </div>
+</div>
+
+<div id="input-area">
+  <input type="text" id="message-input" placeholder="Apna sawal likho..." autofocus>
+  <button id="send-btn">Send</button>
+</div>
+
+<script>
+const chatWindow = document.getElementById("chat-window");
+const emptyState = document.getElementById("empty-state");
+const input = document.getElementById("message-input");
+const sendBtn = document.getElementById("send-btn");
+
+let history = [];
+
+function addMessage(text, sender, sources) {
+  if (emptyState) emptyState.remove();
+
+  const msg = document.createElement("div");
+  msg.className = "msg " + sender;
+  msg.textContent = text;
+
+  if (sources && sources.length > 0) {
+    const src = document.createElement("div");
+    src.className = "sources";
+    src.textContent = "Sources: " + sources.join(", ");
+    msg.appendChild(src);
+  }
+
+  chatWindow.appendChild(msg);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+  return msg;
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+  sendBtn.disabled = true;
+
+  const loadingMsg = document.createElement("div");
+  loadingMsg.className = "msg loading";
+  loadingMsg.textContent = "Soch raha hoon...";
+  chatWindow.appendChild(loadingMsg);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, history: history })
+    });
+
+    const data = await response.json();
+    loadingMsg.remove();
+
+    if (data.error) {
+      addMessage("Error: " + data.error, "ai");
+    } else {
+      addMessage(data.answer, "ai", data.sources);
+      history.push({ user: text, ai: data.answer });
+    }
+  } catch (err) {
+    loadingMsg.remove();
+    addMessage("Connection error. Check karo server chal raha hai.", "ai");
+  }
+
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+sendBtn.addEventListener("click", sendMessage);
+input.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
