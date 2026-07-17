@@ -155,13 +155,13 @@
 
 <div id="chat-window">
   <div class="empty-state" id="empty-state">
-    <h2>Kuch bhi poochho — Unity, Godot, ya Blender ke baare mein</h2>
-    <p>Ye AI local pe chal raha hai, poori tarah offline.</p>
+    <h2>Ask anything — about Unity, Godot, Blender, or OpenGL</h2>
+    <p>This AI runs locally, fully offline.</p>
   </div>
 </div>
 
 <div id="input-area">
-  <input type="text" id="message-input" placeholder="Apna sawal likho..." autofocus>
+  <input type="text" id="message-input" placeholder="Type your question..." autofocus>
   <button id="send-btn">Send</button>
 </div>
 
@@ -202,7 +202,7 @@ async function sendMessage() {
 
   const loadingMsg = document.createElement("div");
   loadingMsg.className = "msg loading";
-  loadingMsg.textContent = "Soch raha hoon...";
+  loadingMsg.textContent = "Thinking...";
   chatWindow.appendChild(loadingMsg);
   chatWindow.scrollTop = chatWindow.scrollHeight;
 
@@ -224,7 +224,7 @@ async function sendMessage() {
     }
   } catch (err) {
     loadingMsg.remove();
-    addMessage("Connection error. Check karo server chal raha hai.", "ai");
+    addMessage("Connection error. Please check that the server is running.", "ai");
   }
 
   sendBtn.disabled = false;
